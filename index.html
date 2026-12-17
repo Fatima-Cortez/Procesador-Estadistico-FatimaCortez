@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CalcT | Procesador Estadistico</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #f8fafc; color: #0f172a; }
+    .card { background: white; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  </style>
+</head>
+<body class="min-h-screen font-sans">
+  <header class="sticky top-0 z-10 border-b border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-xl font-bold text-white">t</div>
+        <div><h1 class="font-bold">CalcT</h1><p class="text-xs text-slate-500">Procesador estadistico - Fatima Cortez Espinoza</p></div>
+      </div>
+      <button id="clear" class="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">Limpiar</button>
+    </div>
+  </header>
+
+  <main class="mx-auto grid max-w-6xl gap-6 px-5 py-8 lg:grid-cols-12">
+    <section class="card p-5 lg:col-span-5">
+      <div class="mb-5 flex gap-2" id="testTabs">
+        <button data-test="one" class="tab rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">1 muestra</button>
+        <button data-test="independent" class="tab rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold">2 independientes</button>
+        <button data-test="paired" class="tab rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold">Pareada</button>
+      </div>
+
+      <label class="mb-1 block text-sm font-semibold">Nivel de significancia</label>
+      <select id="alpha" class="mb-4 w-full rounded-lg border border-slate-300 p-2">
+        <option value=".05">0.05 - 95% confianza</option>
+        <option value=".01">0.01 - 99% confianza</option>
+        <option value=".10">0.10 - 90% confianza</option>
+      </select>
+
+      <label class="mb-1 block text-sm font-semibold">Tipo de contraste</label>
+      <select id="tail" class="mb-4 w-full rounded-lg border border-slate-300 p-2">
+        <option value="two">Bilateral</option>
+        <option value="right">Unilateral derecha</option>
+        <option value="left">Unilateral izquierda</option>
+      </select>
+
+      <div id="muBox" class="mb-4">
+        <label class="mb-1 block text-sm font-semibold">Media de referencia (mu0)</label>
+        <input id="mu0" type="number" step="any" value="50" class="w-full rounded-lg border border-slate-300 p-2">
+      </div>
+
+      <div class="mb-4 grid grid-cols-2 gap-3">
+        <div><label class="mb-1 block text-sm font-semibold" id="labelA">Muestra A</label><textarea id="dataA" rows="5" class="w-full rounded-lg border border-slate-300 p-3 font-mono" placeholder="Ej: 54, 58, 52, 61, 49"></textarea></div>
+        <div id="boxB" class="hidden"><label class="mb-1 block text-sm font-semibold" id="labelB">Muestra B</label><textarea id="dataB" rows="5" class="w-full rounded-lg border border-slate-300 p-3 font-mono" placeholder="Ej: 48, 45, 50, 42"></textarea></div>
+      </div>
+
+      <label class="flex items-center gap-2 text-sm" id="equalBox">
+        <input id="equal" type="checkbox"> Usar varianzas iguales
+      </label>
+      <p id="error" class="mt-3 hidden rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"></p>
+      <button id="calculate" class="mt-4 w-full rounded-lg bg-indigo-600 px-4 py-3 font-semibold text-white hover:bg-indigo-700">Calcular prueba t</button>
+    </section>
+
+    <section class="lg:col-span-7">
+      <div id="empty" class="card p-10 text-center">
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400">t</div>
+        <h2 class="font-bold">Esperando datos</h2>
+        <p class="mt-1 text-sm text-slate-500">Ingresa los datos y presiona calcular.</p>
+      </div>
+      <div id="results" class="hidden space-y-4">
+        <div id="verdict" class="card p-5"></div>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="card p-4"><p class="text-xs text-slate-500">Estadistico t</p><p id="resT" class="mt-1 text-2xl font-bold"></p></div>
+          <div class="card p-4"><p class="text-xs text-slate-500">Gl</p><p id="resDF" class="mt-1 text-2xl font-bold"></p></div>
+          <div class="card p-4"><p class="text-xs text-slate-500">Valor p</p><p id="resP" class="mt-1 text-2xl font-bold text-indigo-700"></p></div>
+          <div class="card p-4"><p class="text-xs text-slate-500">Diferencia</p><p id="resD" class="mt-1 text-2xl font-bold"></p></div>
+        </div>
+        <div class="card p-5">
+          <h2 class="mb-3 font-bold">Estadisticos descriptivos</h2>
+          <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="text-left text-slate-500"><tr><th>Grupo</th><th class="text-right">n</th><th class="text-right">Media</th><th class="text-right">DE</th><th class="text-right">EE</th></tr></thead><tbody id="table"></tbody></table></div>
+        </div>
+        <div class="card p-5"><p class="text-xs text-slate-500">Notacion APA 7</p><code id="apa" class="mt-1 block font-mono font-bold"></code></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
+    CalcT - Calculadora estadistica ejecutada localmente en el navegador.
+  </footer>
+
+  <script>
+    let test = "one";
+
+    function parseNumbers(text) {
+      return (text.match(/[+-]?(?:\d+\.?\d*|\.\d+)/g) || []).map(Number).filter(Number.isFinite);
+    }
+    function stats(a) {
+      const n = a.length, mean = a.reduce((s,v)=>s+v,0)/n;
+      const variance = n > 1 ? a.reduce((s,v)=>s+(v-mean)**2,0)/(n-1) : 0;
+      const sd = Math.sqrt(variance);
+      return {n, mean, sd, se: sd/Math.sqrt(n), variance};
+    }
+    function logGamma(z) {
+      const p=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+      if(z<.5) return Math.log(Math.PI/Math.sin(Math.PI*z))-logGamma(1-z);
+      z--; let x=.99999999999980993;
+      for(let i=0;i<p.length;i++) x+=p[i]/(z+i+1);
+      const t=z+p.length-.5;
+      return .5*Math.log(2*Math.PI)+(z+.5)*Math.log(t)-t+Math.log(x);
+    }
+    function betaCF(x,a,b) {
+      const max=200,eps=3e-12,fp=1e-30,qab=a+b,qap=a+1,qam=a-1;
+      let c=1,d=1-qab*x/qap;if(Math.abs(d)<fp)d=fp;d=1/d;let h=d;
+      for(let m=1;m<=max;m++){let m2=2*m,aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<fp)d=fp;c=1+aa/c;if(Math.abs(c)<fp)c=fp;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<fp)d=fp;c=1+aa/c;if(Math.abs(c)<fp)c=fp;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<eps)break;}
+      return h;
+    }
+    function betaI(x,a,b) {
+      if(x<=0)return 0;if(x>=1)return 1;
+      const bt=Math.exp(logGamma(a+b)-logGamma(a)-logGamma(b)+a*Math.log(x)+b*Math.log(1-x));
+      return x<(a+1)/(a+b+2)?bt*betaCF(x,a,b)/a:1-bt*betaCF(1-x,b,a)/b;
+    }
+    function tCDF(t,df){const x=df/(df+t*t),p=.5*betaI(x,df/2,.5);return t>=0?1-p:p;}
+    function tInv(p,df){let lo=-10,hi=10;for(let i=0;i<80;i++){const mid=(lo+hi)/2;if(tCDF(mid,df)<p)lo=mid;else hi=mid;}return (lo+hi)/2;}
+    function fmt(v){return Number.isFinite(v)?v.toFixed(3):"-";}
+    function fp(v){if(!Number.isFinite(v))return "-";if(v<.0001)return "< .0001";return v.toFixed(4).replace(/^0/,"");}
+
+    function setTest(next) {
+      test=next;
+      document.querySelectorAll(".tab").forEach(b=>b.className="tab rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold");
+      document.querySelector(`[data-test="${next}"]`).className="tab rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white";
+      document.getElementById("muBox").classList.toggle("hidden",next!="one");
+      document.getElementById("boxB").classList.toggle("hidden",next=="one");
+      document.getElementById("equalBox").classList.toggle("hidden",next!="independent");
+      document.getElementById("labelA").textContent=next=="paired"?"Pre-test":next=="independent"?"Grupo A":"Muestra";
+      document.getElementById("labelB").textContent=next=="paired"?"Post-test":"Grupo B";
+    }
+    document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>setTest(b.dataset.test));
+
+    document.getElementById("calculate").onclick=()=>{
+      const error=document.getElementById("error"), a=parseNumbers(document.getElementById("dataA").value);
+      error.classList.add("hidden");
+      if(a.length<2){error.textContent="Ingresa al menos 2 valores numericos.";error.classList.remove("hidden");return;}
+      let s,df,diff,se,rows,method;
+      if(test=="one"){
+        const mu0=Number(document.getElementById("mu0").value);
+        if(!Number.isFinite(mu0)){error.textContent="Ingresa un valor de referencia valido.";error.classList.remove("hidden");return;}
+        s=stats(a);df=a.length-1;diff=s.mean-mu0;se=s.se;method="Una muestra";
+        rows=[[ "Muestra",s ]];
+      }else{
+        const b=parseNumbers(document.getElementById("dataB").value);
+        if(b.length<2){error.textContent="Ingresa al menos 2 valores numericos en la segunda muestra.";error.classList.remove("hidden");return;}
+        if(test=="paired"){
+          if(a.length!=b.length){error.textContent="Las mediciones pareadas deben tener el mismo tamano.";error.classList.remove("hidden");return;}
+          s=stats(b.map((v,i)=>v-a[i]));df=s.n-1;diff=s.mean;se=s.se;method="Muestras pareadas";
+          rows=[[ "Diferencias (Post-Pre)",s ],["Pre-test",stats(a)],["Post-test",stats(b)]];
+        }else{
+          const sa=stats(a),sb=stats(b);
+          diff=sa.mean-sb.mean;
+          if(document.getElementById("equal").checked){
+            df=sa.n+sb.n-2;
+            const sp=((sa.n-1)*sa.variance+(sb.n-1)*sb.variance)/df;
+            se=Math.sqrt(sp*(1/sa.n+1/sb.n));method="Varianzas iguales";
+          }else{
+            const va=sa.variance/sa.n,vb=sb.variance/sb.n;
+            se=Math.sqrt(va+vb);df=(va+vb)**2/(va**2/(sa.n-1)+vb**2/(sb.n-1));method="Welch";
+          }
+          s=sa;rows=[[ "Grupo A",sa ],["Grupo B",sb]];
+        }
+      }
+      if(se==0){error.textContent="La desviacion estandar es cero; no puede calcularse t.";error.classList.remove("hidden");return;}
+      const t=diff/se,alpha=Number(document.getElementById("alpha").value),tail=document.getElementById("tail").value;
+      const cdf=tCDF(t,df),pTwo=2*Math.min(cdf,1-cdf),pRight=1-cdf,pLeft=cdf;
+      const pActive=tail=="right"?pRight:tail=="left"?pLeft:pTwo;
+      const significant=pActive<alpha;
+      document.getElementById("empty").classList.add("hidden");document.getElementById("results").classList.remove("hidden");
+      document.getElementById("verdict").innerHTML=significant
+        ?`<p class="text-xs font-bold uppercase text-emerald-700">Significativo</p><h2 class="mt-1 text-lg font-bold">Se rechaza la hipotesis nula (H0)</h2><p class="mt-1 text-sm">Existe evidencia estadistica suficiente con p = ${fp(pActive)}.</p>`
+        :`<p class="text-xs font-bold uppercase text-slate-600">No significativo</p><h2 class="mt-1 text-lg font-bold">No se rechaza la hipotesis nula (H0)</h2><p class="mt-1 text-sm">No hay evidencia suficiente con p = ${fp(pActive)}.</p>`;
+      document.getElementById("resT").textContent=fmt(t);
+      document.getElementById("resDF").textContent=Number.isInteger(df)?df:df.toFixed(2);
+      document.getElementById("resP").textContent=fp(pActive);
+      document.getElementById("resD").textContent=fmt(diff);
+      document.getElementById("table").innerHTML=rows.map(([label,r])=>`<tr class="border-t"><td class="py-3 font-medium">${label}</td><td class="text-right">${r.n}</td><td class="text-right">${fmt(r.mean)}</td><td class="text-right">${fmt(r.sd)}</td><td class="text-right">${fmt(r.se)}</td></tr>`).join("");
+      const dfText=Number.isInteger(df)?df:df.toFixed(2);
+      const pApa=pActive<.001?"< .001":"= "+pActive.toFixed(3).replace(/^0/,"");
+      document.getElementById("apa").textContent=`t(${dfText}) = ${t.toFixed(2)}, p ${pApa}`;
+    };
+
+    document.getElementById("clear").onclick=()=>{
+      document.getElementById("dataA").value="";
+      document.getElementById("dataB").value="";
+      document.getElementById("results").classList.add("hidden");
+      document.getElementById("empty").classList.remove("hidden");
+      document.getElementById("error").classList.add("hidden");
+    };
+  </script>
+</body>
+</html>
